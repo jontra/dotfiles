@@ -39,8 +39,15 @@ Run them from a Claude agent in Herdr on the home Podium.
   4. Report each agent's number and name, the ledger path, and that Yoni continues with the
      designer.
 - **`/large-project status <slug>`**: `scripts/sync.sh <project dir> pull`, then report per PR:
-  stage, owner (#N), CI, open threads, test result, prod verdict; per Podium its load
+  stage, owner (#N), CI, open threads, test result, prod verdict (`scripts/prs.py` gives the
+  GitHub part); per Podium its load
   (`scripts/podiums.sh`); the design artifact link; everything waiting on Yoni in `yoni.md`.
+- **`/large-project prs <slug>`**: `scripts/sync.sh <project dir> pull`, then
+  `scripts/prs.py <project dir>` and reply with its table: every open PR with its plan entry, draft
+  or ready, CI, human review (requested, approved, changes requested, commented, open threads), AI
+  review (each bot, and whether the Codex reviewer agrees at the PR's head), and the agent handling
+  it. `--all` adds merged and closed PRs. Any agent may run it, and the coordinator does when Yoni
+  asks for the open PRs.
 - **`/large-project resume <slug>`**: for each agent in `roster.md` that is gone
   (`herdr [--machine <m>] agent list`) and still has work in the ledger, relaunch its role on the
   same machine with `launch.sh`, passing its brief again.
