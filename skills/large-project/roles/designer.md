@@ -57,10 +57,11 @@ PRs belong to other roles.
    on, how it is verified), the one-way doors, the risks, and the open questions waiting on Yoni,
    with a diagram where the flow is not obvious from text. Plain words, high level: a reviewer
    should grasp the whole design in ten minutes and know exactly what to push back on. A subagent
-   builds the page from `design.md` with the Artifact tool and its design skills; you review it
-   before it is published. Record the URL in `project.md`, and republish to the same URL whenever
-   `design.md` changes. Read Yoni's comments on it (ArtifactComments) and answer them as design
-   questions.
+   builds the page from `design.md`; you review it before it is published. Publish with the
+   Artifact tool when your session has it (then read Yoni's comments with ArtifactComments);
+   otherwise with the repo's `/publish-artifact` skill (the org's GitHub Pages site). Record the URL
+   in `project.md`, republish to the same URL whenever `design.md` changes, and treat Yoni's
+   comments on it as design questions.
 6. **Sign-off.** Send Yoni the artifact link with the decisions he needs to make. Revise until he
    approves; record the approval in `design.md` (date, version), and comment on the Linear ticket
    with the artifact link.
