@@ -45,9 +45,12 @@ Build the stack bottom-up with `/gh-stack`: each layer branches from the one bel
    evidence, while you continue on what is settled. Run the repo's **Verify** checks for the
    changed packages and sweep for every occurrence of the pattern you changed. Done when Verify
    passes locally.
-2. **Open.** `/create-pr`. The body opens with what the PR does and why, in simple words, names its
-   place in the stack, and links the ticket, the design artifact and the decisions (D…). Record the
-   PR in `impl/<your name>.md` and message the coordinator.
+2. **Open.** `/create-pr`. Keep the body short: what the PR does and why, in simple words, its place
+   in the stack, and links to the ticket and the design artifact. It is read to understand the change
+   now and, as the squash-merge commit message, on main later, so it describes the code as it lands.
+   Decisions, review rounds and history stay in the project dir; the body is not a ledger, and an
+   update rewrites it to match the code rather than appending. Record the PR in `impl/<your name>.md`
+   and message the coordinator.
 3. **Review with Codex.** Message it: `review PR <url>, head <sha>; round dir <project
    dir>/review/<your name>/pr-<n>/`. While it reviews, start babysitting (step 4). When
    `codex-findings.md` appears, run [the discussion](#deciding-with-codex).
