@@ -72,7 +72,11 @@ every agent you start.
 `lp-<slug>-<short name>` from home and joins it to the project. Podium and the dotfiles set up
 credentials, Claude, Codex and Herdr on boot; the script waits for that, registers the Podium in
 home's Herdr under that label and home there as `lp-home`, sets a 24h keepalive, and copies the
-ledger and this skill to `~/lp/`. Without `--tilt` no PDE starts
+ledger and this skill to `~/lp/`. It is safe to rerun: an existing workspace is not created again.
+A new Podium needs a Cloudflare Access sign-in to reach home, so the script starts one there,
+hands Yoni the URL to approve (`yoni.md` and a notification), and waits up to 10 minutes. It exits
+3 with a `next=` line when home could not be registered there; do what it says, then rerun the
+same command. Without `--tilt` no PDE starts
 (implementor Podiums); with it Tilt starts those resources (test Podiums). The coordinator owns
 the implementor Podiums, the tester the test Podiums. `scripts/podiums.sh <label>...` reports
 their CPU, memory and disk.

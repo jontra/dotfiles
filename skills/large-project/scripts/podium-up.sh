@@ -82,9 +82,14 @@ dx_run ws ssh "$FULL" -- true </dev/null >/dev/null
 TARGET="$(ws_alias "$FULL")"
 rssh() { ssh -n -o ConnectTimeout=20 "$TARGET" "$@"; }
 
+# dx ws create saves the workspace in Herdr itself, labelled "<env>/<name>"; the project calls it $WS.
 log "herdr: register $WS here"
-herdr machine list </dev/null | awk -F'\t' '{ print $3 }' | grep -qx "$TARGET" ||
+read -r MID MLABEL < <(herdr machine list </dev/null | awk -F'\t' -v t="$TARGET" '$3 == t { print $1, $2; exit }') || true
+if [ -z "${MID:-}" ]; then
   herdr machine add "$TARGET" --label "$WS" --remote-session main </dev/null >&2
+elif [ "$MLABEL" != "$WS" ]; then
+  herdr machine rename --label "$WS" "$MID" </dev/null >&2
+fi
 
 dx_run ws keepalive "$FULL" --for 24h </dev/null >/dev/null || log "keepalive failed; set it by hand"
 "$SCRIPTS/sync.sh" "$PROJECT_DIR" push --machine "$WS" </dev/null >/dev/null
