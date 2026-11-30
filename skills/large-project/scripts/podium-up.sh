@@ -91,7 +91,8 @@ elif [ "$MLABEL" != "$WS" ]; then
   herdr machine rename "$MID" --label "$WS" </dev/null >&2
 fi
 
-dx_run ws keepalive "$FULL" --for 24h </dev/null >/dev/null || log "keepalive failed; set it by hand"
+dx_run ws keepalive "$FULL" --for 24h </dev/null >/dev/null 2>&1 ||
+  log "keepalive refused (in quiet hours only work in the workspace keeps it up); set it later: dx ws keepalive $FULL --for 24h"
 "$SCRIPTS/sync.sh" "$PROJECT_DIR" push --machine "$WS" </dev/null >/dev/null
 
 WATCH="dx ws link $FULL && ovis-connect $TARGET"
@@ -102,10 +103,10 @@ grep -qF "new Podium $WS;" "$PROJECT_DIR/yoni.md" 2>/dev/null ||
 # Commands run on the new Podium, from its checkout with mise active; herdr is whichever is on PATH
 # (/usr/local/bin on a fresh Podium).
 REMOTE_ENV='cd /workspace/act && eval "$(mise activate bash)" >/dev/null 2>&1; H=$(command -v herdr || echo ~/.local/bin/herdr)'
-remote_signed_in() { rssh "$REMOTE_ENV; timeout 60 dx ws list -o json >/dev/null 2>&1"; }
-
 HOME_STATE=missing; NEXT=""
 HOME_WS="$(home_workspace </dev/null)"
+# Reaching home needs the sign-in (dx ws list works without one); this also writes the ssh alias.
+remote_signed_in() { rssh "$REMOTE_ENV; timeout 90 dx ws ssh '$HOME_WS' -- true </dev/null >/dev/null 2>&1"; }
 if [ -z "$HOME_WS" ]; then
   NEXT="home is not a Podium; agents on $WS reach the leads through the ledger only"
 else
