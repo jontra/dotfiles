@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Usage: prs.py [project-dir] [--all] [--json]
 
-The project's open PRs, one table row each: plan entry, draft or ready, CI, human review, AI review
-(bots and the Codex reviewer), and the agent handling it. Run `sync.sh <project dir> pull` first so
-the implementors' files are current.
+The project's open PRs as one narrow Markdown table (it must fit a Herdr pane, or Claude Code
+renders it as a list): PR link, plan entry and its stage, draft or ready, CI, human review, bot
+review, Codex agreement, and the agent handling it, with a legend under it. Run
+`sync.sh <project dir> pull` first so the implementors' files are current.
 
 PRs are the GitHub PR links in impl/<agent>.md (the handling agent is the file's agent) and plan.md
-(the agent is that P section's "Owner #N"). State comes from GitHub, read now; Codex agreement from
-review/<agent>/pr-<n>/verdict-<sha>*.md matched against the PR's head. --all includes merged and
-closed PRs. Without a project dir: the only project under docs/plans (one with a roster.md).
+(the agent is that P section's "Owner #N"). Review and CI state come from GitHub, read now; Codex
+agreement from review/<agent>/pr-<n>/verdict-<sha>*.md matched against the PR's head. --all
+includes merged and closed PRs; --json prints the detail behind each cell. Without a project dir:
+the only project under docs/plans (one with a roster.md).
 """
 import json
 import os
@@ -22,7 +24,7 @@ QUERY = """
 query($owner: String!, $name: String!, $n: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $n) {
-      number title url state isDraft headRefOid mergeable reviewDecision
+      number title url state isDraft headRefOid mergeable
       author { login }
       reviewRequests(first: 30) { nodes { requestedReviewer {
         __typename ... on User { login } ... on Team { name } ... on Bot { login } } } }
@@ -37,6 +39,13 @@ query($owner: String!, $name: String!, $n: Int!) {
     }
   }
 }"""
+# Review state -> symbol, strongest first (a later comment does not undo an approval).
+MARK = {"CHANGES_REQUESTED": "❌", "APPROVED": "✅", "COMMENTED": "💬", "REQUESTED": "⏳"}
+RANK = {s: i for i, s in enumerate(MARK)}
+BOT_NAMES = {"coderabbitai": "rabbit", "baz-reviewer": "baz", "baz-app": "baz",
+             "copilot-pull-request-reviewer": "copilot"}
+LEGEND = ("✅ approved/agrees · 💬 commented · ❌ changes requested/failed · ⏳ requested/running · "
+          "N🧵 open threads · Codex ⚠ agreed on an older head")
 
 
 def read(path):
@@ -56,30 +65,31 @@ def roster(project):
 
 
 def find_prs(project, agents):
-    """{(owner, repo, n): {"agent": name, "plan": "P3"}}"""
+    """{(owner, repo, n): {"agent", "plan", "what", "stage"}}"""
     prs = {}
-    by_name = {a["name"]: n for n, a in agents.items()}
     impl = os.path.join(project, "impl")
     for f in sorted(os.listdir(impl)) if os.path.isdir(impl) else []:
         agent = f[:-3] if f.endswith(".md") else f
-        text = read(os.path.join(impl, f))
-        # Prefer the PRs the implementor records as its own ("PR: [#n](…)"), then any it mentions.
-        own = {m.groups() for line in text.splitlines() if re.match(r"\s*-\s*PR:", line)
-               for m in PR_URL.finditer(line)}
-        for key in own:
-            prs.setdefault(key, {})["agent"] = agent
+        for line in read(os.path.join(impl, f)).splitlines():
+            if re.match(r"\s*-\s*PR:", line):  # the implementor's own PRs: "- PR: [#n](…)"
+                for m in PR_URL.finditer(line):
+                    prs.setdefault(m.groups(), {})["agent"] = agent
     plan = read(os.path.join(project, "plan.md"))
     for section in re.split(r"(?m)^### ", plan)[1:]:
-        label = section.split(":", 1)[0].split()[0]
-        owner = re.search(r"Owner #(\d+)", section)
-        for m in PR_URL.finditer(section):
-            entry = prs.setdefault(m.groups(), {})
-            entry.setdefault("plan", label)
+        head, _, body = section.partition("\n")
+        label, _, what = head.partition(":")
+        owner = re.search(r"Owner #(\d+)", body)
+        stage = re.search(r"\bstage ([a-z][a-z -]*?)(?:\s*[(.,;]|$)", body, re.M)
+        # The section's own PR is the one after "PR "; other links are mentions.
+        own = [m.groups() for m in re.finditer(r"\bPR \[[^\]]*\]\((" + PR_URL.pattern + r")\)", body)]
+        for _, o, r, n in own:
+            entry = prs.setdefault((o, r, n), {})
+            entry.update(plan=label.strip(), what=what.strip(), stage=stage.group(1) if stage else "")
             if owner and "agent" not in entry:
-                entry["agent"] = agents.get(int(owner.group(1)), {}).get("name", f"#{owner.group(1)}")
-    for key, entry in prs.items():
-        n = by_name.get(entry.get("agent", ""))
-        entry["number"] = n
+                entry["agent"] = agents.get(int(owner.group(1)), {}).get("name", "")
+    by_name = {a["name"]: n for n, a in agents.items()}
+    for entry in prs.values():
+        entry["number"] = by_name.get(entry.get("agent", ""))
     return prs
 
 
@@ -97,7 +107,7 @@ def ci(pr):
     nodes = pr["commits"]["nodes"]
     rollup = nodes[0]["commit"]["statusCheckRollup"] if nodes else None
     if not rollup:
-        return "no checks"
+        return "—", []
     failed, pending, total = [], 0, 0
     for c in rollup["contexts"]["nodes"]:
         total += 1
@@ -106,93 +116,73 @@ def ci(pr):
                 pending += 1
             elif c["conclusion"] in ("FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE", "ACTION_REQUIRED"):
                 failed.append(c["name"])
-        else:
-            if c["state"] in ("PENDING", "EXPECTED"):
-                pending += 1
-            elif c["state"] in ("FAILURE", "ERROR"):
-                failed.append(c["context"])
+        elif c["state"] in ("PENDING", "EXPECTED"):
+            pending += 1
+        elif c["state"] in ("FAILURE", "ERROR"):
+            failed.append(c["context"])
     if failed:
-        shown = ", ".join(failed[:3]) + (f" +{len(failed) - 3}" if len(failed) > 3 else "")
-        return f"❌ {len(failed)} failed ({shown})"
+        return f"❌ {len(failed)}", failed
     if pending:
-        return f"⏳ {pending}/{total} running"
-    return f"✅ {total} green"
+        return f"⏳ {total - pending}/{total}", []
+    return f"✅ {total}", []
 
 
-def reviewers(pr, bots):
-    """Latest state per reviewer, split into humans and bots; the PR author's own replies are skipped."""
+def reviews(pr, bots):
+    """{who: (state, open threads)} for humans or bots; the PR author's own replies are skipped."""
     author = (pr.get("author") or {}).get("login")
-    latest = {}
+    state, threads = {}, {}
+
+    def who_of(a):
+        login = (a or {}).get("login")
+        if not login or login == author or ((a.get("__typename") == "Bot") != bots):
+            return None
+        login = re.sub(r"\[bot\]$", "", login)
+        return BOT_NAMES.get(login, login) if bots else login
+
     for r in pr["reviews"]["nodes"]:
-        a = r.get("author") or {}
-        login = a.get("login")
-        if not login or login == author or (a.get("__typename") == "Bot") != bots:
-            continue
-        # A comment after an approval or change request does not undo it.
-        if r["state"] == "COMMENTED" and latest.get(login) in ("APPROVED", "CHANGES_REQUESTED"):
-            continue
-        if r["state"] in ("APPROVED", "CHANGES_REQUESTED", "COMMENTED", "DISMISSED"):
-            latest[login] = r["state"]
-    open_threads = {}
+        who = who_of(r.get("author"))
+        if who and r["state"] in RANK and RANK[r["state"]] < RANK.get(state.get(who), 99):
+            state[who] = r["state"]
+    if not bots:
+        for rr in pr["reviewRequests"]["nodes"]:
+            r = rr.get("requestedReviewer") or {}
+            who = r.get("login") or (f"@{r['name']}" if r.get("name") else None)
+            if who and r.get("__typename") != "Bot":
+                state.setdefault(who, "REQUESTED")
     for t in pr["reviewThreads"]["nodes"]:
         c = t["comments"]["nodes"]
-        a = (c[0].get("author") or {}) if c else {}
-        if t["isResolved"] or not a.get("login") or a.get("login") == author:
-            continue
-        if (a.get("__typename") == "Bot") == bots:
-            open_threads[a["login"]] = open_threads.get(a["login"], 0) + 1
-    return latest, open_threads
+        who = who_of(c[0].get("author")) if c else None
+        if who and not t["isResolved"]:
+            threads[who] = threads.get(who, 0) + 1
+    return {w: (state.get(w), threads.get(w, 0)) for w in sorted(set(state) | set(threads))}
 
 
-WORD = {"APPROVED": "approved", "CHANGES_REQUESTED": "changes requested", "COMMENTED": "commented",
-        "DISMISSED": "dismissed"}
+def short(text, width=32):
+    text = re.sub(r"\s*\([^)]*\)", "", text).replace("`", "").strip()
+    if len(text) <= width:
+        return text
+    return text[:width].rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
-def human_status(pr):
-    latest, threads = reviewers(pr, bots=False)
-    parts = []
-    for rr in pr["reviewRequests"]["nodes"]:
-        r = rr.get("requestedReviewer") or {}
-        if r.get("__typename") == "Bot":
-            continue
-        who = r.get("login") or (f"team {r['name']}" if r.get("name") else "?")
-        if who not in latest:
-            parts.append(f"{who}: requested")
-    for who, state in latest.items():
-        parts.append(f"{who}: {WORD[state]}" + (f", {threads.pop(who)} open" if who in threads else ""))
-    parts += [f"{who}: {k} open" for who, k in threads.items()]
-    return "; ".join(parts) or "none requested"
+def cell(rev):
+    parts = [f"{w} {MARK.get(s, '')}{f' {k}🧵' if k else ''}".strip() for w, (s, k) in rev.items()]
+    return " · ".join(parts) or "—"
 
 
-def codex_status(project, agent, pr):
+def codex(project, agent, pr):
     if not agent:
-        return None
+        return "—"
     d = os.path.join(project, "review", agent, f"pr-{pr['number']}")
     if not os.path.isdir(d):
-        return "Codex: not started"
+        return "—"
     # verdict-<sha, short or full>.md, written when Codex agrees with that head
-    verdicts = [f[len("verdict-"):].split(".")[0] for f in os.listdir(d)
-                if f.startswith("verdict-") and not f.endswith(".tmp")]
-    if any(len(sha) >= 7 and pr["headRefOid"].startswith(sha) for sha in verdicts):
-        return "Codex: agrees at head"
-    if verdicts:
-        return "Codex: agreed on an older head"
-    if os.path.exists(os.path.join(d, "codex-findings.md")):
-        return "Codex: discussing"
-    return "Codex: reviewing"
-
-
-def ai_status(project, agent, pr):
-    latest, threads = reviewers(pr, bots=True)
-    parts = []
-    for who in sorted(set(latest) | set(threads)):
-        short = re.sub(r"\[bot\]$", "", who)
-        s = WORD.get(latest.get(who), "no review")
-        parts.append(f"{short}: {s}" + (f", {threads[who]} open" if threads.get(who) else ""))
-    codex = codex_status(project, agent, pr)
-    if codex:
-        parts.append(codex)
-    return "; ".join(parts) or "none yet"
+    shas = [f[len("verdict-"):].split(".")[0] for f in os.listdir(d)
+            if f.startswith("verdict-") and not f.endswith(".tmp")]
+    if any(len(s) >= 7 and pr["headRefOid"].startswith(s) for s in shas):
+        return "✅"
+    if shas:
+        return "⚠"
+    return "💬" if os.path.exists(os.path.join(d, "codex-findings.md")) else "⏳"
 
 
 def only_project():
@@ -211,43 +201,55 @@ def main():
     if len(args) > 1:
         sys.exit(__doc__)
     project = os.path.abspath(args[0]) if args else only_project()
-    agents = roster(project)
-    prs = find_prs(project, agents)
+    prs = find_prs(project, roster(project))
     if not prs:
         sys.exit("no PR links in impl/*.md or plan.md")
     with ThreadPoolExecutor(8) as pool:
         data = dict(pool.map(fetch, prs))
-    rows = []
-    for key in sorted(prs, key=lambda k: int(k[2])):
+    rows, notes = [], []
+    for key in sorted(prs, key=lambda k: (prs[k].get("plan") or "~", int(k[2]))):
         pr, meta = data[key], prs[key]
         owner, repo, n = key
-        repo_tag = "" if (owner, repo) == ("act-security", "act") else f"{repo}"
-        link = f"[{repo_tag}#{n}](https://github.com/{owner}/{repo}/pull/{n})"
-        agent = meta.get("agent")
-        who = f"#{meta['number']} {agent}" if meta.get("number") else (agent or "?")
+        tag = "" if (owner, repo) == ("act-security", "act") else repo
+        link = f"[{tag}#{n}](https://github.com/{owner}/{repo}/pull/{n})"
+        agent = meta.get("agent") or ""
+        row = {"pr": link, "plan": meta.get("plan", ""), "what": meta.get("what", ""),
+               "stage": meta.get("stage", ""), "agent": f"#{meta['number']}" if meta.get("number") else agent or "?"}
         if "error" in pr:
-            rows.append({"pr": link, "plan": meta.get("plan", ""), "title": "", "state": "unreadable",
-                         "ci": pr["error"], "human": "", "ai": "", "agent": who})
+            rows.append({**row, "state": "unreadable", "ci": "", "human": "", "bots": "", "codex": ""})
+            notes.append(f"{link}: {pr['error']}")
             continue
         if pr["state"] != "OPEN" and "--all" not in sys.argv:
             continue
-        state = pr["state"].lower() if pr["state"] != "OPEN" else ("draft" if pr["isDraft"] else "ready")
+        # The plan's stage, with GitHub's facts it may not show yet.
+        state = row["stage"] or ("open" if pr["state"] == "OPEN" else "")
+        if pr["state"] != "OPEN":
+            state = pr["state"].lower()
+        elif pr["isDraft"]:
+            state += " (draft)"
         if pr["state"] == "OPEN" and pr.get("mergeable") == "CONFLICTING":
-            state += ", conflicts"
-        rows.append({"pr": link, "plan": meta.get("plan", ""), "title": pr["title"], "state": state,
-                     "ci": ci(pr), "human": human_status(pr), "ai": ai_status(project, agent, pr),
-                     "agent": who})
+            state += " ⚠conflict"
+        ci_cell, failed = ci(pr)
+        if failed:
+            notes.append(f"{link} failing: " + ", ".join(failed))
+        human, bots = reviews(pr, bots=False), reviews(pr, bots=True)
+        rows.append({**row, "what": short(row["what"] or pr["title"]), "state": state, "ci": ci_cell,
+                     "human": cell(human), "bots": cell(bots), "codex": codex(project, agent, pr),
+                     "detail": {"title": pr["title"], "failed_checks": failed, "human": human, "bots": bots}})
     if "--json" in sys.argv:
-        print(json.dumps(rows, indent=2))
+        print(json.dumps(rows, indent=2, ensure_ascii=False))
         return
-    cols = [("pr", "PR"), ("plan", "Plan"), ("title", "Title"), ("state", "State"), ("ci", "CI"),
-            ("human", "Human review"), ("ai", "AI review"), ("agent", "Agent")]
+    cols = [("pr", "PR"), ("plan", "P"), ("what", "What"), ("state", "Stage"),
+            ("ci", "CI"), ("human", "Humans"), ("bots", "Bots"), ("codex", "Codex"), ("agent", "Agent")]
     print("| " + " | ".join(h for _, h in cols) + " |")
     print("|" + "---|" * len(cols))
     for r in rows:
-        print("| " + " | ".join(str(r[k]).replace("|", "\\|") for k, _ in cols) + " |")
+        print("| " + " | ".join(str(r.get(k, "")).replace("|", "\\|") for k, _ in cols) + " |")
     if not rows:
         print("\n(no open PRs)")
+    print("\n" + LEGEND)
+    for line in notes:
+        print(f"\n{line}")
 
 
 if __name__ == "__main__":

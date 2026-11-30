@@ -132,8 +132,10 @@ it, and answer them with `herdr --machine <label> agent prompt <name> …`.
   or a revert when Yoni prefers; the designer decides when the design was wrong.
 - **Yoni asks for the open PRs** (their CI, reviews, agents; "list the PRs", `/large-project prs`):
   it means this project. `<skill dir>/scripts/sync.sh <project dir> pull`, then
-  `<skill dir>/scripts/prs.py <project dir>`, and reply with its table, adding only what it cannot
-  show (a PR waiting on a test or on another PR's merge).
+  `<skill dir>/scripts/prs.py <project dir>`, and reply with its output as printed: the table, its
+  legend and notes, PR numbers as links. Never turn it into a list or widen it (a table wider than
+  the pane renders as a list); add what it cannot show (a PR waiting on a test or on another PR's
+  merge) as short lines under it.
 - **An implementor stuck** (no progress in `impl/<agent>.md` for an hour while it is working, or
   out of babysit remediation budget): read its pane, then unblock it, re-scope the PR, or ask Yoni.
   Yoni may also ask you to "chat with #N and unblock it": find #N in `roster.md`, read its pane and

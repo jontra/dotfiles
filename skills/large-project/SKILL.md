@@ -46,10 +46,10 @@ several.
   GitHub part); per Podium its load
   (`scripts/podiums.sh`); the design artifact link; everything waiting on Yoni in `yoni.md`.
 - **`/large-project prs [slug]`**: `scripts/sync.sh <project dir> pull`, then
-  `scripts/prs.py <project dir>` and reply with its table: every open PR with its plan entry, draft
-  or ready, CI, human review (requested, approved, changes requested, commented, open threads), AI
-  review (each bot, and whether the Codex reviewer agrees at the PR's head), and the agent handling
-  it. `--all` adds merged and closed PRs. Any agent may run it, and the coordinator does when Yoni
+  `scripts/prs.py <project dir>` and reply with its output as printed, a narrow table with a
+  legend: every open PR (a link) with its plan entry and stage, CI, human review (requested,
+  approved, changes requested, commented, open threads), bot review, whether the Codex reviewer
+  agrees at the PR's head, and the agent handling it. Never reformat it into a list. `--all` adds merged and closed PRs. Any agent may run it, and the coordinator does when Yoni
   asks for the open PRs.
 - **`/large-project resume [slug]`**: for each agent in `roster.md` that is gone
   (`herdr [--machine <m>] agent list`) and still has work in the ledger, relaunch its role on the
