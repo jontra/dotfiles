@@ -88,7 +88,7 @@ read -r MID MLABEL < <(herdr machine list </dev/null | awk -F'\t' -v t="$TARGET"
 if [ -z "${MID:-}" ]; then
   herdr machine add "$TARGET" --label "$WS" --remote-session main </dev/null >&2
 elif [ "$MLABEL" != "$WS" ]; then
-  herdr machine rename --label "$WS" "$MID" </dev/null >&2
+  herdr machine rename "$MID" --label "$WS" </dev/null >&2
 fi
 
 dx_run ws keepalive "$FULL" --for 24h </dev/null >/dev/null || log "keepalive failed; set it by hand"
