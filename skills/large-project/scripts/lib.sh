@@ -71,11 +71,11 @@ reserve_agent_name() {
   local i=0 m
   while IFS= read -r m; do
     i=$((i + 1))
-    if ! herdr --machine "$m" agent list > "$dir/m$i.agents" 2>/dev/null; then
+    if ! herdr --machine "$m" agent list </dev/null > "$dir/m$i.agents" 2>/dev/null; then
       echo "warning: machine '$m' unreachable; its agent numbers were not checked" >&2
       echo '{}' > "$dir/m$i.agents"
     fi
-    herdr --machine "$m" workspace list > "$dir/m$i.workspaces" 2>/dev/null || echo '{}' > "$dir/m$i.workspaces"
+    herdr --machine "$m" workspace list </dev/null > "$dir/m$i.workspaces" 2>/dev/null || echo '{}' > "$dir/m$i.workspaces"
   done < <(enabled_machines)
   local n
   n="$(python3 - "$dir" "$project_dir/roster.md" "$state/reserved" <<'PY'

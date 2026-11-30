@@ -55,7 +55,7 @@ if [ -n "$MACHINE" ]; then
   TARGET="$(machine_target "$MACHINE")"
   H=(herdr --machine "$MACHINE")
   REPO="$REMOTE_REPO"
-  rsh() { ssh -o ConnectTimeout=20 "$TARGET" "$@"; }
+  rsh() { ssh -n -o ConnectTimeout=20 "$TARGET" "$@"; }
   # shellcheck disable=SC2016
   REMOTE_HOME="$(rsh 'echo $HOME')"
   MIRROR="$REMOTE_HOME/$REMOTE_ROOT/$SLUG"

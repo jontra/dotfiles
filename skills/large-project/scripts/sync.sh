@@ -36,11 +36,11 @@ push() {
   while IFS= read -r m; do
     [ -n "$m" ] || continue
     t="$(machine_target "$m")"
-    ssh -o ConnectTimeout=20 "$t" "mkdir -p ~/$REMOTE_ROOT/$SLUG/impl ~/$REMOTE_ROOT/$SLUG/review ~/$REMOTE_ROOT/.skill" ||
+    ssh -n -o ConnectTimeout=20 "$t" "mkdir -p ~/$REMOTE_ROOT/$SLUG/impl ~/$REMOTE_ROOT/$SLUG/review ~/$REMOTE_ROOT/.skill" ||
       { echo "warning: push to $m failed" >&2; continue; }
-    "${RSYNC[@]}" --exclude /impl/ --exclude /review/ "$PROJECT_DIR/" "$t:$REMOTE_ROOT/$SLUG/" ||
+    "${RSYNC[@]}" --exclude /impl/ --exclude /review/ "$PROJECT_DIR/" "$t:$REMOTE_ROOT/$SLUG/" </dev/null ||
       echo "warning: push to $m failed" >&2
-    "${RSYNC[@]}" -L --delete "$SKILL_DIR/" "$t:$REMOTE_ROOT/.skill/" ||
+    "${RSYNC[@]}" -L --delete "$SKILL_DIR/" "$t:$REMOTE_ROOT/.skill/" </dev/null ||
       echo "warning: skill push to $m failed" >&2
   done < <(machines)
 }
@@ -51,8 +51,8 @@ pull() {
   while IFS= read -r m; do
     [ -n "$m" ] || continue
     t="$(machine_target "$m")"
-    "${RSYNC[@]}" "$t:$REMOTE_ROOT/$SLUG/impl/" "$PROJECT_DIR/impl/" 2>/dev/null || echo "warning: pull impl/ from $m failed" >&2
-    "${RSYNC[@]}" "$t:$REMOTE_ROOT/$SLUG/review/" "$PROJECT_DIR/review/" 2>/dev/null || echo "warning: pull review/ from $m failed" >&2
+    "${RSYNC[@]}" "$t:$REMOTE_ROOT/$SLUG/impl/" "$PROJECT_DIR/impl/" </dev/null 2>/dev/null || echo "warning: pull impl/ from $m failed" >&2
+    "${RSYNC[@]}" "$t:$REMOTE_ROOT/$SLUG/review/" "$PROJECT_DIR/review/" </dev/null 2>/dev/null || echo "warning: pull review/ from $m failed" >&2
   done < <(machines)
 }
 

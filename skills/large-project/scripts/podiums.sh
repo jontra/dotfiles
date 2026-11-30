@@ -13,7 +13,7 @@ SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 printf '%-28s %4s %11s %7s %7s %9s %9s %6s\n' machine cpus load1/5 cpuPSI memPSI memAvail diskFree agents
 for m in "$@"; do
   t="$(machine_target "$m")"
-  read -r cpus l1 l5 cpsi mpsi mem disk < <(ssh -o ConnectTimeout=20 "$t" '
+  read -r cpus l1 l5 cpsi mpsi mem disk < <(ssh -n -o ConnectTimeout=20 "$t" '
     l=$(cut -d" " -f1,2 /proc/loadavg)
     psi() { awk "/^some/ { split(\$3, a, \"=\"); print a[2] }" /proc/pressure/$1 2>/dev/null || echo -; }
     mem=$(awk "/MemAvailable/ { printf \"%.0fG\", \$2 / 1048576 }" /proc/meminfo)
