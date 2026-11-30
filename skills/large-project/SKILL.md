@@ -107,6 +107,15 @@ The ledger is the truth; messages are only doorbells. Write the ledger first, th
 message, so a lost message costs a delay and never a state change. On every start or restart, an
 agent reads the ledger before doing anything else.
 
+## Links
+
+Every PR number and Linear ticket an agent writes, anywhere (ledger files, Herdr messages,
+reports to Yoni, PR bodies, Linear comments, the design artifact), is a link:
+[#12345](https://github.com/act-security/act/pull/12345) to its PR, in the repo it belongs to
+(act-security/act unless another, such as act-security/gitops, owns it), and
+[RD-1234](https://linear.app/act-security/issue/RD-1234) to its ticket. Write Markdown links;
+where Markdown does not render, write the full URL.
+
 ## Messages
 
 `herdr [--machine <label>] agent prompt <name> "<message>"`. The label is the agent's machine in
