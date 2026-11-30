@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: prs.py <project-dir> [--all] [--json]
+"""Usage: prs.py [project-dir] [--all] [--json]
 
 The project's open PRs, one table row each: plan entry, draft or ready, CI, human review, AI review
 (bots and the Codex reviewer), and the agent handling it. Run `sync.sh <project dir> pull` first so
@@ -8,7 +8,7 @@ the implementors' files are current.
 PRs are the GitHub PR links in impl/<agent>.md (the handling agent is the file's agent) and plan.md
 (the agent is that P section's "Owner #N"). State comes from GitHub, read now; Codex agreement from
 review/<agent>/pr-<n>/verdict-<sha>*.md matched against the PR's head. --all includes merged and
-closed PRs.
+closed PRs. Without a project dir: the only project under docs/plans (one with a roster.md).
 """
 import json
 import os
@@ -195,11 +195,22 @@ def ai_status(project, agent, pr):
     return "; ".join(parts) or "none yet"
 
 
+def only_project():
+    repo = os.environ.get("LP_REPO") or ("/workspace/act" if os.path.isdir("/workspace/act")
+                                         else os.path.expanduser("~/dev/act"))
+    plans = os.path.join(repo, "docs", "plans")
+    found = sorted(os.path.join(plans, d) for d in os.listdir(plans) if os.path.isfile(
+        os.path.join(plans, d, "roster.md"))) if os.path.isdir(plans) else []
+    if len(found) != 1:
+        sys.exit(f"{len(found)} projects under {plans}; name one: prs.py <project dir>\n" + "\n".join(found))
+    return found[0]
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if len(args) != 1:
+    if len(args) > 1:
         sys.exit(__doc__)
-    project = os.path.abspath(args[0])
+    project = os.path.abspath(args[0]) if args else only_project()
     agents = roster(project)
     prs = find_prs(project, agents)
     if not prs:

@@ -26,7 +26,10 @@ them (`LP_MODEL_DESIGNER=claude-opus-5-5`).
 
 ## Commands
 
-Run them from a Claude agent in Herdr on the home Podium.
+Run them from a Claude agent in Herdr on the home Podium. Without a slug, a command acts on the
+project you belong to (the project dir in your launch prompt); an agent outside any project uses the
+only project under `/workspace/act/docs/plans/` with a `roster.md`, or asks which when there are
+several.
 
 - **`/large-project start <Linear ticket> [slug]`**: every project starts from a Linear ticket.
   1. Read the ticket (title, description) to pick the slug when none is given: two or three words.
@@ -38,17 +41,17 @@ Run them from a Claude agent in Herdr on the home Podium.
      starts on the ticket at once; the others read the ledger and wait for their first message.
   4. Report each agent's number and name, the ledger path, and that Yoni continues with the
      designer.
-- **`/large-project status <slug>`**: `scripts/sync.sh <project dir> pull`, then report per PR:
+- **`/large-project status [slug]`**: `scripts/sync.sh <project dir> pull`, then report per PR:
   stage, owner (#N), CI, open threads, test result, prod verdict (`scripts/prs.py` gives the
   GitHub part); per Podium its load
   (`scripts/podiums.sh`); the design artifact link; everything waiting on Yoni in `yoni.md`.
-- **`/large-project prs <slug>`**: `scripts/sync.sh <project dir> pull`, then
+- **`/large-project prs [slug]`**: `scripts/sync.sh <project dir> pull`, then
   `scripts/prs.py <project dir>` and reply with its table: every open PR with its plan entry, draft
   or ready, CI, human review (requested, approved, changes requested, commented, open threads), AI
   review (each bot, and whether the Codex reviewer agrees at the PR's head), and the agent handling
   it. `--all` adds merged and closed PRs. Any agent may run it, and the coordinator does when Yoni
   asks for the open PRs.
-- **`/large-project resume <slug>`**: for each agent in `roster.md` that is gone
+- **`/large-project resume [slug]`**: for each agent in `roster.md` that is gone
   (`herdr [--machine <m>] agent list`) and still has work in the ledger, relaunch its role on the
   same machine with `launch.sh`, passing its brief again.
 

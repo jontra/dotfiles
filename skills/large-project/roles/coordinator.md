@@ -130,9 +130,10 @@ it, and answer them with `herdr --machine <label> agent prompt <name> …`.
 - **Needs Yoni**: an implementor's question for Yoni goes to `yoni.md` and a notification.
 - **Production regression** from the monitor: plan a fix-forward PR with the owning implementor,
   or a revert when Yoni prefers; the designer decides when the design was wrong.
-- **Yoni asks for the open PRs** (their CI, reviews, agents): `<skill dir>/scripts/sync.sh <project
-  dir> pull`, then `<skill dir>/scripts/prs.py <project dir>`, and reply with its table, adding
-  only what it cannot show (a PR waiting on a test or on another PR's merge).
+- **Yoni asks for the open PRs** (their CI, reviews, agents; "list the PRs", `/large-project prs`):
+  it means this project. `<skill dir>/scripts/sync.sh <project dir> pull`, then
+  `<skill dir>/scripts/prs.py <project dir>`, and reply with its table, adding only what it cannot
+  show (a PR waiting on a test or on another PR's merge).
 - **An implementor stuck** (no progress in `impl/<agent>.md` for an hour while it is working, or
   out of babysit remediation budget): read its pane, then unblock it, re-scope the PR, or ask Yoni.
   Yoni may also ask you to "chat with #N and unblock it": find #N in `roster.md`, read its pane and
