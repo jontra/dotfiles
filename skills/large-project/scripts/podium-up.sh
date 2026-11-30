@@ -64,6 +64,15 @@ fi
 dx_run ws keepalive "$FULL" --for 24h >/dev/null || log "keepalive failed; set it by hand"
 "$SCRIPTS/sync.sh" "$PROJECT_DIR" push --machine "$WS" >/dev/null
 
+# Yoni watches from the laptop's Herdr and Ovis, which no Podium can reach: hand him the command.
+WATCH="dx ws link $FULL && ovis-connect $TARGET"
+SLUG="$(project_slug "$PROJECT_DIR")"
+printf -- '- %s podium-up.sh: new Podium %s; to watch it, on the laptop: `%s`\n' \
+  "$(date '+%Y-%m-%d %H:%M')" "$WS" "$WATCH" >>"$PROJECT_DIR/yoni.md"
+herdr notification show "$SLUG: new Podium $WS" --body "laptop: $WATCH" --sound request >/dev/null 2>&1 ||
+  log "notification failed; the watch command is in yoni.md"
+
 echo "label=$WS"
 echo "workspace=$FULL"
 echo "target=$TARGET"
+echo "watch=$WATCH"

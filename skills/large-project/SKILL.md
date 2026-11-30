@@ -77,6 +77,13 @@ ledger and this skill to `~/lp/`. Without `--tilt` no PDE starts
 the implementor Podiums, the tester the test Podiums. `scripts/podiums.sh <label>...` reports
 their CPU, memory and disk.
 
+Yoni watches and chats with every agent from his laptop's Herdr and Ovis, which no Podium can
+reach, so each new Podium is handed to him: `podium-up.sh` appends the laptop command
+(`dx ws link <workspace> && ovis-connect <ssh target>`, its `watch=` line) to `yoni.md` and raises
+a notification. Whoever created the Podium repeats that command in its next report to Yoni, with
+the numbers of the agents it runs there. A Podium removed with `dx ws rm` drops off the laptop by
+itself.
+
 ## Ledger
 
 The ledger is `/workspace/act/docs/plans/<date>-<slug>/` on home. Every other Podium hosting
