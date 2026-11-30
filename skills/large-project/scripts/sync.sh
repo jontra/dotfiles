@@ -35,7 +35,7 @@ push() {
   local m t
   while IFS= read -r m; do
     [ -n "$m" ] || continue
-    t="$(machine_target "$m")"
+    t="$(machine_target "$m" 2>/dev/null)" || { echo "warning: skipping $m (not a saved Herdr machine)" >&2; continue; }
     ssh -n -o ConnectTimeout=20 "$t" "mkdir -p ~/$REMOTE_ROOT/$SLUG/impl ~/$REMOTE_ROOT/$SLUG/review ~/$REMOTE_ROOT/.skill" ||
       { echo "warning: push to $m failed" >&2; continue; }
     "${RSYNC[@]}" --exclude /impl/ --exclude /review/ "$PROJECT_DIR/" "$t:$REMOTE_ROOT/$SLUG/" </dev/null ||
@@ -50,7 +50,7 @@ pull() {
   mkdir -p "$PROJECT_DIR/impl" "$PROJECT_DIR/review"
   while IFS= read -r m; do
     [ -n "$m" ] || continue
-    t="$(machine_target "$m")"
+    t="$(machine_target "$m" 2>/dev/null)" || { echo "warning: skipping $m (not a saved Herdr machine)" >&2; continue; }
     "${RSYNC[@]}" "$t:$REMOTE_ROOT/$SLUG/impl/" "$PROJECT_DIR/impl/" </dev/null 2>/dev/null || echo "warning: pull impl/ from $m failed" >&2
     "${RSYNC[@]}" "$t:$REMOTE_ROOT/$SLUG/review/" "$PROJECT_DIR/review/" </dev/null 2>/dev/null || echo "warning: pull review/ from $m failed" >&2
   done < <(machines)

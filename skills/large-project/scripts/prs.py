@@ -34,7 +34,8 @@ query($owner: String!, $name: String!, $n: Int!) {
       commits(last: 1) { nodes { commit { statusCheckRollup { state
         contexts(first: 100) { nodes {
           __typename
-          ... on CheckRun { name status conclusion }
+          ... on CheckRun { name status conclusion startedAt
+            checkSuite { workflowRun { workflow { name } } } }
           ... on StatusContext { context state } } } } } } }
     }
   }
@@ -79,7 +80,7 @@ def find_prs(project, agents):
         head, _, body = section.partition("\n")
         label, _, what = head.partition(":")
         owner = re.search(r"Owner #(\d+)", body)
-        stage = re.search(r"\bstage ([a-z][a-z -]*?)(?:\s*[(.,;]|$)", body, re.M)
+        stage = re.search(r"\bstage ([a-z][\w -]*?)(?:\s*[(.,;]|$)", body, re.M)
         # The section's own PR is the one after "PR "; other links are mentions.
         own = [m.groups() for m in re.finditer(r"\bPR \[[^\]]*\]\((" + PR_URL.pattern + r")\)", body)]
         for _, o, r, n in own:
@@ -108,8 +109,19 @@ def ci(pr):
     rollup = nodes[0]["commit"]["statusCheckRollup"] if nodes else None
     if not rollup:
         return "—", []
-    failed, pending, total = [], 0, 0
+    # A rerun adds a check run with the same name; only the latest of each counts (a cancelled
+    # duplicate superseded by a pass is not a failure).
+    latest = {}
     for c in rollup["contexts"]["nodes"]:
+        if c["__typename"] == "CheckRun":
+            wf = (((c.get("checkSuite") or {}).get("workflowRun") or {}).get("workflow") or {}).get("name")
+            key = ("run", wf, c["name"])
+        else:
+            key = ("status", c["context"])
+        if key not in latest or (c.get("startedAt") or "") >= (latest[key].get("startedAt") or ""):
+            latest[key] = c
+    failed, pending, total = [], 0, 0
+    for c in latest.values():
         total += 1
         if c["__typename"] == "CheckRun":
             if c["status"] != "COMPLETED":

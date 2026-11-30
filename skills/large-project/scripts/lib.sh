@@ -39,7 +39,7 @@ project_slug() { basename "$1" | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}-//'; }
 # ssh target of a saved Herdr machine, by label or id (herdr machine list: id, label, target, session, state).
 machine_target() {
   local t
-  t="$(herdr machine list | awk -F'\t' -v m="$1" '$1 == m || $2 == m { print $3; exit }')"
+  t="$(herdr machine list </dev/null | awk -F'\t' -v m="$1" '$1 == m || $2 == m { print $3; exit }')"
   [ -n "$t" ] || die "no saved Herdr machine '$1' (herdr machine list)"
   echo "$t"
 }
