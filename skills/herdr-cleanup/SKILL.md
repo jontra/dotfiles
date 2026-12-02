@@ -1,6 +1,6 @@
 ---
 name: herdr-cleanup
-description: Tear down the Herdr worktree workspace this agent runs in — closes the workspace and every agent in it, removes the worktree, deletes its branch.
+description: End this agent in Herdr. In a linked worktree workspace it closes the workspace and every agent in it, removes the worktree and deletes its branch; on the main checkout or outside git it closes only this agent (its workspace too when this is the last pane) and touches no files.
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,7 @@ Ends this session: the workspace close kills this agent and every other pane in 
    ```bash
    ~/.claude/skills/herdr-cleanup/cleanup.sh --dry-run
    ```
-   It refuses outside a Herdr pane and in any workspace that is not a linked worktree (the main checkout is never touched). It reports `blocked:` for uncommitted changes or commits that exist nowhere on origin.
+   It refuses outside a Herdr pane. In a workspace that is not a linked worktree (the main checkout, or no git) it only closes this agent: this pane, or the whole workspace when this pane is its last one; no files, worktree or branch are touched and nothing can be blocked. In a linked worktree it reports `blocked:` for uncommitted changes or commits that exist nowhere on origin.
    - Blocked: show the user exactly what would be lost and stop. Re-run with `--force` only when the user says to discard it.
 2. Run it for real (adding `--force` only per step 1):
    ```bash
