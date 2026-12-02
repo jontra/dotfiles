@@ -10,9 +10,13 @@ herdr
 {{- if ne .chezmoi.os "darwin" }}
 .config/git/act.inc
 Library
-{{- end }}
-# claude-model-router and claude-act belong to ilaif's installer (claude-act-install.sh); chezmoi leaves them alone.
 .config/claude-model-router
 .local/bin/claude-router
 .local/bin/claude-act
-Library/LaunchAgents/dev.claude-model-router.plist
+7-claude-model-router
+{{- end }}
+# Mac: the router's own state, which it and the user write.
+.config/claude-model-router/config.json
+.config/claude-model-router/bifrost
+.config/claude-model-router/tls
+.config/claude-model-router/sessions

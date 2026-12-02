@@ -1,0 +1,26 @@
+{{- if eq .chezmoi.os "darwin" }}
+# claude-model-router and claude-act, from ilaif/dotfiles at a pinned commit (bump the commit to update).
+# Mac only: Podium images run their own router (podium-claude-router.mjs).
+{{- $ref := "bd0d83f063978c937af1ab23cb493ab7ce305345" }}
+{{- $raw := printf "https://raw.githubusercontent.com/ilaif/dotfiles/%s" $ref }}
+[".config/claude-model-router/router.mjs"]
+  type = "file"
+  url = "{{ $raw }}/dot_config/claude-model-router/router.mjs"
+[".config/claude-model-router/README.md"]
+  type = "file"
+  url = "{{ $raw }}/dot_config/claude-model-router/README.md"
+[".config/claude-model-router/config.example.json"]
+  type = "file"
+  url = "{{ $raw }}/dot_config/claude-model-router/config.example.json"
+[".config/claude-model-router/bifrost.config.example.json"]
+  type = "file"
+  url = "{{ $raw }}/dot_config/claude-model-router/bifrost.config.example.json"
+[".local/bin/claude-act"]
+  type = "file"
+  executable = true
+  url = "{{ $raw }}/dot_local/bin/executable_claude-act"
+[".local/bin/claude-router"]
+  type = "file"
+  executable = true
+  url = "{{ $raw }}/dot_local/bin/executable_claude-router"
+{{- end }}

@@ -1,0 +1,15 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Set up and (re)start claude-model-router when its pinned commit or LaunchAgent changes.
+# ilaif/dotfiles bd0d83f063978c937af1ab23cb493ab7ce305345; plist {{ include "private_Library/LaunchAgents/dev.claude-model-router.plist.tmpl" | sha256sum }}
+set -euo pipefail
+dir="$HOME/.config/claude-model-router"
+mkdir -p "$dir/bifrost" "$HOME/Library/Logs"
+[[ -f $dir/config.json ]] || cp "$dir/config.example.json" "$dir/config.json"
+[[ -f $dir/bifrost/config.json ]] || cp "$dir/bifrost.config.example.json" "$dir/bifrost/config.json"
+plist="$HOME/Library/LaunchAgents/dev.claude-model-router.plist"
+launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$plist"
+[[ -s $HOME/.local/share/copilot-api/github_token ]] ||
+  echo "claude-model-router: sign in to GitHub Copilot once: npm exec --yes --package=copilot-api@0.7.0 -- copilot-api auth" >&2
+{{- end }}
