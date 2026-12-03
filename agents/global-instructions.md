@@ -22,3 +22,10 @@ When you launch a new agent in a Herdr worktree, give it the next free number N,
 3. Tell the user the number when you report the launch ("started agent #4 on RD-15753").
 
 A number belongs to one live agent at a time: never reuse a number that a running agent still holds.
+
+# Heavy checks on a Podium
+
+A Podium workspace has 7 CPUs and 28 GiB, shared by every agent on it, and each `tsc` takes 2–6 GB. Run type-checks,
+builds and tests filtered to the packages you changed (`--filter=<package>`, or the merge-base filter in the repo's
+AGENTS.md), with `--concurrency=2`, never the whole repo or the dependents set. If the Podium slows to a crawl, check
+`cat /proc/loadavg` and your own processes before starting more work.
