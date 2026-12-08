@@ -84,9 +84,11 @@ sustained pressure (CPU pressure above 40 or memory pressure above 5 for two rea
 relief: tell Yoni, and place the next implementor elsewhere.
 
 **New Podium**, when none has room and `max implementor podiums` in `project.md` allows:
-`<skill dir>/scripts/podium-up.sh <project dir> impl-<k>` (no Tilt, on-demand). It prints the
+`<skill dir>/scripts/podium-up.sh <project dir> impl-<k>` (no Tilt). It prints the
 label to pass as `--machine`. Add it to `podiums.md`, and renew its keepalive daily while agents
 run (`dx ws keepalive <workspace> --for 24h`). At the cap, queue the work and tell Yoni.
+
+Podiums come up on Spot. Pass `--on-demand` only when Yoni asks for it.
 
 **Reuse.** When all of an implementor's PRs are merged:
 1. Check it left nothing behind, for its worktree and its Codex worktree:
