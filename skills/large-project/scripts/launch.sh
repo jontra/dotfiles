@@ -39,7 +39,7 @@ fi
 case "$ROLE" in
   designer)    DEF_MODEL=claude-fable-5-2;  DEF_EFFORT=high ;;
   coordinator) DEF_MODEL=claude-opus-5-5;   DEF_EFFORT=high ;;
-  implementor) DEF_MODEL=claude-opus-5-5;   DEF_EFFORT=high ;;
+  implementor) DEF_MODEL=claude-sonnet-5-5; DEF_EFFORT=high ;;
   researcher)  DEF_MODEL=claude-opus-5-5;   DEF_EFFORT=high ;;
   tester)      DEF_MODEL=claude-sonnet-5-5; DEF_EFFORT=high ;;
   monitor)     DEF_MODEL=claude-sonnet-5-5; DEF_EFFORT=medium ;;

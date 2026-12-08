@@ -17,7 +17,7 @@ that point at it. Yoni talks to the designer, or to any agent by its number.
 | coordinator | `claude-opus-5-5` (high) | home | [roles/coordinator.md](roles/coordinator.md) |
 | tester | `claude-sonnet-5-5` (high) | home, driving test Podiums | [roles/tester.md](roles/tester.md) |
 | monitor | `claude-sonnet-5-5` (medium) | home | [roles/monitor.md](roles/monitor.md) |
-| implementor | `claude-opus-5-5` (high) | an implementor Podium | [roles/implementor.md](roles/implementor.md) |
+| implementor | `claude-sonnet-5-5` (high) | an implementor Podium | [roles/implementor.md](roles/implementor.md) |
 | codex reviewer | `act-foundry/gpt-6-astra` (high) | the pane right of its implementor | [roles/codex-reviewer.md](roles/codex-reviewer.md) |
 | researcher | `claude-opus-5-5` (high) | home or a Podium | [roles/researcher.md](roles/researcher.md) |
 
