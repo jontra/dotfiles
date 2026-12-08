@@ -78,7 +78,7 @@ every agent you start.
 
 ## Podiums
 
-`scripts/podium-up.sh <project dir> <short name> [--tilt <resources>] [--ref <ref>]` creates
+`scripts/podium-up.sh <project dir> <short name> [--tilt <resources>] [--ref <ref>] [--on-demand]` creates
 `lp-<slug>-<short name>` from home and joins it to the project. Podium and the dotfiles set up
 credentials, Claude, Codex and Herdr on boot; the script waits for that, registers the Podium in
 home's Herdr under that label and home there as `lp-home`, sets a 24h keepalive, and copies the
@@ -87,7 +87,8 @@ A new Podium needs a Cloudflare Access sign-in to reach home, so the script star
 hands Yoni the URL to approve (`yoni.md` and a notification), and waits up to 10 minutes. It exits
 3 with a `next=` line when home could not be registered there; do what it says, then rerun the
 same command. Without `--tilt` no PDE starts
-(implementor Podiums); with it Tilt starts those resources (test Podiums). The coordinator owns
+(implementor Podiums); with it Tilt starts those resources (test Podiums). Podiums come up on
+Spot; `--on-demand` is only for when Yoni asks for it. The coordinator owns
 the implementor Podiums, the tester the test Podiums. `scripts/podiums.sh <label>...` reports
 their CPU, memory and disk.
 

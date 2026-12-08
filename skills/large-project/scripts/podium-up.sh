@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: podium-up.sh <project-dir> <short-name> [--ref <ref>] [--tilt <resources>] [--spot]
+# Usage: podium-up.sh <project-dir> <short-name> [--ref <ref>] [--tilt <resources>] [--on-demand]
 #                     [--login-wait <seconds>]
 # Creates a Podium workspace "lp-<slug>-<short-name>" from home and joins it to the project. Podium
 # and the dotfiles set up the rest on boot (credentials, Claude, Codex, Herdr, skills); this adds
@@ -7,7 +7,8 @@
 # registered there as "lp-home" (so its agents can message the leads), a 24h keepalive, the ledger
 # and this skill pushed to ~/lp, and the laptop command Yoni runs to watch it (yoni.md and a
 # notification). Without --tilt the PDE stays off (implementor Podiums); with it Tilt starts those
-# resources (test Podiums). On-demand capacity unless --spot.
+# resources (test Podiums). Spot capacity (the Podium template default) unless --on-demand, which is
+# only for work Yoni asks to keep off Spot. --spot is still accepted and does nothing.
 #
 # Idempotent: when the workspace exists it is not created again, and every later step is repeated
 # safely. A new Podium has no Cloudflare Access sign-in, which it needs to reach home: the script
@@ -23,14 +24,15 @@ SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 . "$SCRIPTS/lib.sh"
 
-[ $# -ge 2 ] || die "usage: podium-up.sh <project-dir> <short-name> [--ref <ref>] [--tilt <resources>] [--spot] [--login-wait <seconds>]"
+[ $# -ge 2 ] || die "usage: podium-up.sh <project-dir> <short-name> [--ref <ref>] [--tilt <resources>] [--on-demand] [--login-wait <seconds>]"
 PROJECT_DIR="$(cd "$1" && pwd)"; SHORT="$2"; shift 2
-REF=main; TILT=""; CAPACITY=on-demand; LOGIN_WAIT=600
+REF=main; TILT=""; CAPACITY=spot; LOGIN_WAIT=600
 while [ $# -gt 0 ]; do
   case "$1" in
     --ref) REF="${2:?}"; shift 2 ;;
     --tilt) TILT="${2:?}"; shift 2 ;;
-    --spot) CAPACITY=spot; shift ;;
+    --on-demand) CAPACITY=on-demand; shift ;;
+    --spot) shift ;;  # the default; kept so older callers still work
     --login-wait) LOGIN_WAIT="${2:?}"; shift 2 ;;
     *) die "unknown option $1" ;;
   esac
