@@ -26,9 +26,9 @@ When the coordinator sends you a PR (or a new head of one you tested):
    `<skill dir>/scripts/podium-up.sh <project dir> t<pr>-<k> --ref <branch> --tilt <resources>`,
    with the Tilt resources the scenarios need. It prints the label. Then
    `dx ws wait <workspace> --tilt <resource>` until the services are up. Record each in `tests.md`.
-4. **Run.** On each Podium, start a Claude agent under a numbered name from
+4. **Run.** On each Podium, start a Claude agent on `claude-sonnet-5-5` (high) under a numbered name from
    `<skill dir>/scripts/name-agent.sh <project dir> test-runner t<pr>-<k> --machine <label>`
-   (`herdr --machine "<label>" agent start <name> --kind claude --pane <pane>`, the remote panes
+   (`herdr --machine "<label>" agent start <name> --kind claude --pane <pane> -- --model claude-sonnet-5-5 --effort high`, the remote panes
    from `herdr --machine "<label>" pane list`), tell Yoni its number, and give it its scenarios through a file you
    `scp` over (`/tmp/scenarios.md`): run them in order, record each step's evidence (command
    output, query results, screenshots via `/playwright-cli`), and end with **PASS** or **FAIL** per
