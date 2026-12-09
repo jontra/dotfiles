@@ -5,6 +5,12 @@ When you mention a GitHub pull request, write it as a Markdown link to the PR, n
 (act-security/act unless the context names another, such as act-security/gitops or
 act-security/infrastructure). The same goes for an issue: link it the same way.
 
+# Branch names
+
+Name a new branch `yoni/<ticket>-<slug>`, such as `yoni/rd-16220-tenant-id-uuid`, or `yoni/<slug>` without a
+ticket. The prefix is always `yoni/`, also when a tool, skill or git setting suggests `yonilondnerberkovitch/` or
+another form of the name. A branch that already exists keeps its name.
+
 # New Herdr workspaces and worktrees
 
 Before creating a Herdr workspace or worktree, run `git fetch origin main` in the repository, and branch the
