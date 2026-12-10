@@ -24,8 +24,9 @@ When the coordinator sends you a PR (or a new head of one you tested):
    all PRs; queue the rest. A stack's top branch covers the PRs below it.
 3. **Podiums.** Create all of a round's Podiums in parallel, one background command each:
    `<skill dir>/scripts/podium-up.sh <project dir> t<pr>-<k> --ref <branch> --tilt <resources>`,
-   with the Tilt resources the scenarios need. It prints the label. Then
-   `dx ws wait <workspace> --tilt <resource>` until the services are up. Record each in `tests.md`.
+   with the Tilt resources the scenarios need. It prints the label and the env (`env=`; new
+   Podiums go to the US). Then `dx ws wait <workspace> --env <env> --tilt <resource>` until the
+   services are up. Record each in `tests.md` with its env.
 4. **Run.** On each Podium, start a Claude agent on `claude-sonnet-5-5` (high) under a numbered name from
    `<skill dir>/scripts/name-agent.sh <project dir> test-runner t<pr>-<k> --machine <label>`
    (`herdr --machine "<label>" agent start <name> --kind claude --pane <pane> -- --model claude-sonnet-5-5 --effort high`, the remote panes
@@ -47,8 +48,8 @@ When the coordinator sends you a PR (or a new head of one you tested):
 ## Podium hygiene
 
 - Tear a Podium down once its PR's results are recorded and no FAIL on it is being debugged:
-  check for unpushed work, then `herdr machine remove <id>` and `dx ws rm <name> --yes`. A PR that
+  check for unpushed work, then `herdr machine remove <id>` and `dx ws rm <name> --env <env> --yes`. A PR that
   is still open may need a rerun; reuse its Podium while it lives.
 - Every Podium you hold is in `tests.md` with its PR and state. On restart, reconcile `tests.md`
-  with `dx ws list` and `herdr machine list` before creating more.
+  with `dx ws ls --all-envs` and `herdr machine list` before creating more.
 - Podiums you did not create are not yours to touch.

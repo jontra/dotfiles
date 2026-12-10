@@ -66,7 +66,7 @@ and stage in `plan.md`, the agents in `podiums.md`, and tell Yoni both numbers.
 ## Podium pool
 
 Implementors run on Podiums you own, several to a Podium while it has room. `podiums.md` lists
-each: label, the agents on it, its last capacity reading.
+each: label, env, the agents on it, its last capacity reading.
 
 **Capacity.** `<skill dir>/scripts/podiums.sh <label>...` prints CPUs, load, CPU and memory
 pressure (PSI), memory available and disk free. Read it before placing an agent, and every 30
@@ -85,10 +85,11 @@ relief: tell Yoni, and place the next implementor elsewhere.
 
 **New Podium**, when none has room and `max implementor podiums` in `project.md` allows:
 `<skill dir>/scripts/podium-up.sh <project dir> impl-<k>` (no Tilt). It prints the
-label to pass as `--machine`. Add it to `podiums.md`, and renew its keepalive daily while agents
-run (`dx ws keepalive <workspace> --for 24h`). At the cap, queue the work and tell Yoni.
+label to pass as `--machine` and its env (`env=`, the US unless Yoni asked for Israel). Add both to
+`podiums.md`, and renew its keepalive daily while agents run
+(`dx ws keepalive <workspace> --env <env> --for 24h`). At the cap, queue the work and tell Yoni.
 
-Podiums come up on Spot. Pass `--on-demand` only when Yoni asks for it.
+Podiums come up on Spot in the US. Pass `--on-demand` or `--env prod` (Israel) only when Yoni asks for it.
 
 **Reuse.** When all of an implementor's PRs are merged:
 1. Check it left nothing behind, for its worktree and its Codex worktree:
@@ -100,7 +101,7 @@ Podiums come up on Spot. Pass `--on-demand` only when Yoni asks for it.
 3. Update `podiums.md`; the Podium takes the next implementor.
 
 An empty Podium with no work left to place: `herdr machine remove <id>`, then
-`dx ws rm <workspace> --yes`. Podiums you did not create are not yours to touch.
+`dx ws rm <workspace> --env <env> --yes`. Podiums you did not create are not yours to touch.
 
 ## Ledger sync
 

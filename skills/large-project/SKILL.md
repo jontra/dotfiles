@@ -78,12 +78,17 @@ every agent you start.
 
 ## Podiums
 
-`scripts/podium-up.sh <project dir> <short name> [--tilt <resources>] [--ref <ref>] [--on-demand]` creates
-`lp-<slug>-<short name>` from home and joins it to the project. Podium and the dotfiles set up
+`scripts/podium-up.sh <project dir> <short name> [--tilt <resources>] [--ref <ref>] [--on-demand] [--env prod]`
+creates `lp-<slug>-<short name>` from home and joins it to the project. New Podiums go to the US
+gateway (`prod-us1`); `--env prod` puts one in Israel, only when Yoni asks for it. Home may be in
+either env. A workspace that exists keeps its env: the script prints it (`env=`), and every later
+`dx ws` command on that workspace (`keepalive`, `wait`, `rm`) takes `--env <env>`; when unsure,
+`dx ws ls --all-envs`. Podium and the dotfiles set up
 credentials, Claude, Codex and Herdr on boot; the script waits for that, registers the Podium in
 home's Herdr under that label and home there as `lp-home`, sets a 24h keepalive, and copies the
 ledger and this skill to `~/lp/`. It is safe to rerun: an existing workspace is not created again.
-A new Podium needs a Cloudflare Access sign-in to reach home, so the script starts one there,
+A new Podium needs a Cloudflare Access sign-in for home's gateway to reach home (a US Podium
+reaches an IL home through the IL gateway), so the script starts one there,
 hands Yoni the URL to approve (`yoni.md` and a notification), and waits up to 10 minutes. It exits
 3 with a `next=` line when home could not be registered there; do what it says, then rerun the
 same command. Without `--tilt` no PDE starts
@@ -94,7 +99,7 @@ their CPU, memory and disk.
 
 Yoni watches and chats with every agent from his laptop's Herdr and Ovis, which no Podium can
 reach, so each new Podium is handed to him: `podium-up.sh` appends the laptop command
-(`dx ws link <workspace> && ovis-connect <ssh target>`, its `watch=` line) to `yoni.md` and raises
+(`dx ws link <workspace> --env <env> && ovis-connect <ssh target>`, its `watch=` line) to `yoni.md` and raises
 a notification. Whoever created the Podium repeats that command in its next report to Yoni, with
 the numbers of the agents it runs there. A Podium removed with `dx ws rm` drops off the laptop by
 itself.
@@ -116,12 +121,12 @@ Read any file; write only your own. A file written by two agents loses updates.
 | `roster.md` | the scripts, append only | every agent: number, name, role, machine, workspace, worktree |
 | `design.md` | designer | the design, its steps, its decision log |
 | `plan.md` | coordinator | the stacks and PRs: ticket, owner, order, stage |
-| `podiums.md` | coordinator | implementor Podiums: label, agents on it, last capacity reading |
+| `podiums.md` | coordinator | implementor Podiums: label, env, agents on it, last capacity reading |
 | `briefs/<name>.md` | whoever launches that agent | the assignment an agent reads after its role file |
 | `impl/<agent>.md` | that implementor | per PR: branch, PR, head SHA, CI, threads, Codex agreement |
 | `review/<agent>/` | that implementor and its Codex reviewer, one file each per round | review hand-offs |
 | `research/<topic>.md` | that researcher | findings for the designer |
-| `tests.md` | tester | scenarios per PR, Podium per scenario, results |
+| `tests.md` | tester | scenarios per PR, Podium (and its env) per scenario, results |
 | `prod.md` | monitor | per merged PR: deployed, verdict, evidence, open checks |
 | `yoni.md` | home agents, **append only** | questions and decisions waiting on Yoni |
 

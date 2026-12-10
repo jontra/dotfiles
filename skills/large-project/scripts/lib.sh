@@ -15,21 +15,55 @@ die() { echo "error: $*" >&2; exit 1; }
 # Runs dx from the home checkout with mise active.
 dx_run() { (cd "$HOME_REPO" && eval "$(mise activate bash)" >/dev/null 2>&1 && dx "$@"); }
 
-# Name of the Podium workspace this script runs on (matched by pod IP), or empty off-Podium.
+# Podium env (dx ws --env) for new Podiums: the US gateway unless Yoni asks for Israel (LP_ENV=prod).
+# A workspace that exists keeps its own env: look it up with ws_env, never assume one.
+LP_ENV="${LP_ENV:-prod-us1}"
+
+# canon_env <env>: us1 -> prod-us1; dev, prod and prod-us1 as they are.
+canon_env() { case "$1" in us1) echo prod-us1 ;; dev|prod|prod-us1) echo "$1" ;; *) die "unknown Podium env '$1' (dev, prod, prod-us1/us1)" ;; esac; }
+# env_host <env>: the env's gateway, which is also its Cloudflare Access app.
+env_host() {
+  case "$(canon_env "$1")" in
+    dev) echo podium.int.actsecurity.dev ;; prod) echo podium.int.act.security ;; prod-us1) echo podium-us1.int.act.security ;;
+  esac
+}
+# env_scope <env>: the middle label of the env's ssh alias podium.<scope>.<name>.
+env_scope() { case "$(canon_env "$1")" in prod) echo prod-il ;; *) canon_env "$1" ;; esac; }
+
+# ws_find <name>: "<full name> <env> <phase>" of the first workspace, in any env, named <name> or
+# <login>-<name>; nothing when there is none.
+ws_find() {
+  dx_run ws list --all-envs -o json </dev/null 2>/dev/null | python3 -c '
+import json, sys
+ws = sys.argv[1]
+for w in json.load(sys.stdin).get("items", []):
+    if w["name"] == ws or w["name"].endswith("-" + ws):
+        print(w["name"], w.get("env") or "prod", w.get("phase") or "-"); break' "$1"
+}
+# ws_env <name>: the env a workspace lives in (dies when there is no such workspace).
+ws_env() {
+  local f; f="$(ws_find "$1")"
+  [ -n "$f" ] || die "no workspace $1 in any Podium env (dx ws ls --all-envs)"
+  echo "$f" | awk '{ print $2 }'
+}
+
+# "<name> <env>" of the Podium workspace this script runs on (matched by pod IP), or empty off-Podium.
 home_workspace() {
   [ -d /workspace/act ] || return 0
-  dx_run ws list -o json 2>/dev/null | python3 -c '
+  dx_run ws list --all-envs -o json 2>/dev/null | python3 -c '
 import json, socket, subprocess, sys
 ips = set(subprocess.run(["hostname", "-I"], capture_output=True, text=True).stdout.split())
 for w in json.load(sys.stdin).get("items", []):
-    if w.get("podIP") in ips: print(w["name"]); break'
+    if w.get("podIP") in ips: print(w["name"], w.get("env") or "prod"); break'
 }
 
-# ssh alias dx wrote for a workspace (full name, e.g. yoni-londner-lp-auth-1).
+# ws_alias <full name> [env]: the ssh alias dx wrote for a workspace (e.g.
+# podium.prod-us1.yoni-londner-lp-auth-1); with an env, only that env's alias.
 ws_alias() {
-  local a
-  a="$(grep -h -E "^Host podium\.[a-z0-9-]+\.$1\$" ~/.ssh/config.d/*.conf ~/.ssh/config 2>/dev/null | awk '{ print $2; exit }')"
-  [ -n "$a" ] || die "no ssh alias for workspace $1 (run: dx ws ssh $1 -- true)"
+  local a scope='[a-z0-9-]+'
+  [ -n "${2:-}" ] && scope="$(env_scope "$2")"
+  a="$(grep -h -E "^Host podium\.$scope\.$1\$" ~/.ssh/config.d/*.conf ~/.ssh/config 2>/dev/null | awk '{ print $2; exit }')"
+  [ -n "$a" ] || die "no ssh alias for workspace $1 (run: dx ws ssh $1${2:+ --env $2} -- true)"
   echo "$a"
 }
 
