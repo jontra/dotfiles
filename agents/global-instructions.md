@@ -29,6 +29,12 @@ When you launch a new agent in a Herdr worktree, give it the next free number N,
 
 A number belongs to one live agent at a time: never reuse a number that a running agent still holds.
 
+# New Podiums go to the US
+
+Create new Podium workspaces in the US: `dx ws create … --env us1`, unless Yoni asks for Israel (`--env prod`). Existing
+Podiums stay where they are: take a workspace's env from `dx ws ls --all-envs -o json` and pass the same `--env` to every
+`dx ws` command on it.
+
 # Heavy checks on a Podium
 
 A Podium workspace has 7 CPUs and 28 GiB, shared by every agent on it, and each `tsc` takes 2–6 GB. Run type-checks,
